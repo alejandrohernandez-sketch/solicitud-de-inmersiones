@@ -1,12 +1,14 @@
 package org.sestarragona.solicitudes
 
 import android.content.Intent
+import android.app.DatePickerDialog
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -89,7 +91,11 @@ data class Booking(val date: String, val slot: String, val status: String, val d
     }
 
     Surface(Modifier.fillMaxSize(), color = Pale) {
-        Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Column(
+            Modifier.fillMaxSize()
+                .then(if (page == "settings") Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(20.dp)
+        ) {
             if (page != "home") Text("‹  Inicio", color = Navy, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { page = "home" }.padding(bottom = 14.dp))
             when (page) {
                 "home" -> {
@@ -100,27 +106,32 @@ data class Booking(val date: String, val slot: String, val status: String, val d
                     Spacer(Modifier.height(28.dp)); Button(onClick = { page = "calendar" }, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("NUEVA RESERVA") }
                     OutlinedButton(onClick = { page = "history" }, modifier = Modifier.fillMaxWidth()) { Text("Historial") }
                     OutlinedButton(onClick = { page = "settings" }, modifier = Modifier.fillMaxWidth()) { Text("Configuración") }
-                    Spacer(Modifier.weight(1f)); Text("v1.0", color = Color.Gray, modifier = Modifier.align(Alignment.End))
+                    Spacer(Modifier.weight(1f)); Text("v1.2", color = Color.Gray, modifier = Modifier.align(Alignment.End))
                 }
                 "calendar" -> {
                     Text("Selecciona una fecha", style = MaterialTheme.typography.headlineSmall, color = Navy, fontWeight = FontWeight.Bold)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { if (month == 0) { month = 11; year-- } else month-- }) { Text("‹") }
-                        Text(SimpleDateFormat("MMMM yyyy", Locale("es", "ES")).format(Calendar.getInstance().apply { set(year, month, 1) }).replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { if (month == 11) { month = 0; year++ } else month++ }) { Text("›") }
+                    Spacer(Modifier.height(18.dp))
+                    Text("Elige el día en el que deseas realizar la inmersión.", color = Color.DarkGray)
+                    Spacer(Modifier.height(20.dp))
+                    OutlinedButton(
+                        onClick = {
+                            val initial = Calendar.getInstance()
+                            DatePickerDialog(
+                                ctx,
+                                { _, y, m, d -> selectedDate = String.format(Locale.ROOT, "%02d/%02d/%04d", d, m + 1, y) },
+                                initial.get(Calendar.YEAR), initial.get(Calendar.MONTH), initial.get(Calendar.DAY_OF_MONTH)
+                            ).show()
+                        },
+                        modifier = Modifier.fillMaxWidth().height(54.dp)
+                    ) {
+                        Text(if (selectedDate.isBlank()) "SELECCIONAR FECHA" else selectedDate)
                     }
-                    val cal = Calendar.getInstance().apply { set(year, month, 1); set(Calendar.DAY_OF_MONTH, 1) }
-                    val offset = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
-                    val count = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { listOf("L", "M", "X", "J", "V", "S", "D").forEach { Text(it, fontWeight = FontWeight.Bold, modifier = Modifier.width(38.dp), color = Navy) } }
-                    for (week in 0..5) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        for (d in 0..6) {
-                            val day = week * 7 + d - offset + 1
-                            Box(Modifier.padding(vertical = 4.dp).size(38.dp).background(if (day > 0 && day <= count && selectedDate == String.format("%02d/%02d/%04d", day, month+1, year)) Teal else Color.Transparent, RoundedCornerShape(20.dp)).clickable(enabled = day in 1..count) { selectedDate = String.format("%02d/%02d/%04d", day, month+1, year) }, contentAlignment = Alignment.Center) { if (day in 1..count) Text("$day", color = if (selectedDate == String.format("%02d/%02d/%04d", day, month+1, year)) Color.White else Navy) }
-                        }
+                    if (selectedDate.isNotBlank()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("Fecha seleccionada: $selectedDate", color = Teal, fontWeight = FontWeight.SemiBold)
                     }
-                    Spacer(Modifier.height(10.dp)); Text("La solicitud debe tramitarse con antelación. Los avisos son informativos.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.weight(1f)); Button(onClick = { page = "slot" }, enabled = selectedDate.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("CONTINUAR") }
+                    Spacer(Modifier.weight(1f))
+                    Button(onClick = { page = "slot" }, enabled = selectedDate.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("CONTINUAR") }
                 }
                 "slot" -> {
                     Text("Selecciona el horario", style = MaterialTheme.typography.headlineSmall, color = Navy, fontWeight = FontWeight.Bold); Text(selectedDate, color = Color.Gray)

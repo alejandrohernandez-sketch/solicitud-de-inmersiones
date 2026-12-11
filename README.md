@@ -1,13 +1,11 @@
-# Solicitudes de inmersión — Android
+# Solicitudes de inmersión — v1.2
 
-## Compilación automática
+Proyecto Android para generar solicitudes de inmersión del SES Tarragona.
 
-El repositorio incluye el workflow `.github/workflows/build-apk.yml`. Al subir el proyecto a la rama `main`, GitHub Actions compilará la aplicación. También se puede iniciar manualmente desde la pestaña **Actions** con **Run workflow**.
+## Cambios de esta versión
+- Icono de aplicación con el logotipo del club.
+- Selector de fecha nativo de Android.
+- Pantalla de Configuración con desplazamiento vertical para acceder a todos los campos, incluida la matrícula del vehículo y el botón Guardar.
 
-La compilación utiliza Java 17, Android SDK 35 y Gradle 8.9 instalado en el runner. No depende de `gradlew` ni de archivos del Gradle Wrapper.
-
-Cuando termine correctamente, descarga el artefacto **Solicitudes-de-inmersion-APK** desde la ejecución de Actions. Dentro estará el APK de depuración.
-
-## Subida a GitHub
-
-Extrae el contenido de este ZIP y sube **todo lo que contiene** al nivel raíz del repositorio. Debes ver directamente las carpetas `app`, `gradle` (propiedades del proyecto) y `.github`, además de `build.gradle.kts` y `settings.gradle.kts`. No subas la carpeta contenedora exterior.
+## Compilación
+El proyecto se compila mediante el workflow de GitHub Actions incluido en `.github/workflows/main.yml`. Requiere JDK 17, Android SDK 35 y Gradle 8.9.
