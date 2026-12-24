@@ -9,9 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,7 +31,6 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
-import androidx.compose.foundation.rememberScrollState
 
 private val Navy = Color(0xFF102B46)
 private val Teal = Color(0xFF16A6A1)
@@ -47,11 +45,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-data class Booking(val date: String, val slot: String, val status: String, val docs: String)
 
 @Composable fun App() {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("profile", 0) }
+    LaunchedEffect(Unit) { prefs.edit().remove("history").apply() }
     fun get(k: String) = prefs.getString(k, "") ?: ""
     var page by remember { mutableStateOf("home") }
     var month by remember { mutableStateOf(Calendar.getInstance().get(Calendar.MONTH)) }
@@ -60,7 +58,6 @@ data class Booking(val date: String, val slot: String, val status: String, val d
     var selectedSlot by remember { mutableStateOf("") }
     var noCard by remember { mutableStateOf(get("card") == "no") }
     var bottle by remember { mutableStateOf(false) }
-    var bookings by remember { mutableStateOf(listOf<Booking>()) }
     var error by remember { mutableStateOf("") }
 
     fun saveProfile() { prefs.edit().putString("card", if (noCard) "no" else "yes").apply() }
@@ -84,10 +81,7 @@ data class Booking(val date: String, val slot: String, val status: String, val d
                 putExtra(Intent.EXTRA_TEXT, if (noCard) "Apreciados compañeros, os adjunto una solicitud de inmersión y los datos de matrícula del vehículo. Saludos cordiales" else "Apreciados compañeros, os adjunto una solicitud de inmersión. Saludos cordiales")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            bookings = bookings + Booking(selectedDate, selectedSlot, "Pendiente de envío", if (noCard) "PDF + Excel" else "PDF")
-            prefs.edit().putString("history", bookings.joinToString("\n") { "${it.date}|${it.slot}|${it.status}|${it.docs}" }).apply()
             ctx.startActivity(Intent.createChooser(intent, "Enviar solicitud con…"))
-            page = "history"
         } catch (e: Exception) { error = e.message ?: "No se han podido generar los documentos" }
     }
 
@@ -105,9 +99,8 @@ data class Booking(val date: String, val slot: String, val status: String, val d
                     Spacer(Modifier.height(16.dp)); Text("Solicitudes de inmersión", style = MaterialTheme.typography.headlineMedium, color = Navy, fontWeight = FontWeight.Bold)
                     Text("Gestión de solicitudes de buceo", color = Color.DarkGray)
                     Spacer(Modifier.height(28.dp)); Button(onClick = { page = "calendar" }, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("NUEVA RESERVA") }
-                    OutlinedButton(onClick = { page = "history" }, modifier = Modifier.fillMaxWidth()) { Text("Historial") }
                     OutlinedButton(onClick = { page = "settings" }, modifier = Modifier.fillMaxWidth()) { Text("Configuración") }
-                    Spacer(Modifier.weight(1f)); Text("v1.2", color = Color.Gray, modifier = Modifier.align(Alignment.End))
+                    Spacer(Modifier.weight(1f)); Text("v1.3", color = Color.Gray, modifier = Modifier.align(Alignment.End))
                 }
                 "calendar" -> {
                     Text("Selecciona una fecha", style = MaterialTheme.typography.headlineSmall, color = Navy, fontWeight = FontWeight.Bold)
@@ -161,13 +154,7 @@ data class Booking(val date: String, val slot: String, val status: String, val d
                     Spacer(Modifier.weight(1f)); Button(onClick = { makeBooking() }, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("ABRIR GESTOR DE CORREO") }
                     Text("La apertura del gestor no significa que el correo se haya enviado ni que la inmersión esté autorizada.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                 }
-                "history" -> {
-                    Text("Historial", style = MaterialTheme.typography.headlineSmall, color = Navy, fontWeight = FontWeight.Bold)
-                    val saved = get("history").lines().filter { it.contains("|") }.map { val p=it.split("|"); Booking(p[0],p[1],p.getOrElse(2){"Pendiente"},p.getOrElse(3){"PDF"}) }
-                    if (saved.isEmpty() && bookings.isEmpty()) Text("Todavía no hay solicitudes.", color = Color.Gray)
-                    LazyColumn { items((bookings + saved).distinctBy { it.date+it.slot }) { b -> Card(Modifier.fillMaxWidth().padding(vertical=5.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) { Column(Modifier.padding(14.dp)) { Text(b.date+" · "+b.slot, color=Navy, fontWeight=FontWeight.Bold); Text(b.docs); Text(b.status, color=Teal) } } } }
-                    Text("El estado queda como pendiente hasta que confirmes el envío fuera de la aplicación.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-                }
+
             }
         }
     }
